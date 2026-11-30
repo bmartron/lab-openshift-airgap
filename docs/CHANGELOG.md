@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (post power-on / CSR — sno + compact3)
+- [bastion/scripts/lab-post-power-on.sh](../bastion/scripts/lab-post-power-on.sh) — after multi-day lab restart: wait all nodes Ready, approve only kubelet client/serving Pending CSRs, check API + console/ingress
+- Wired into `bastion-scripts.yml`, `ocp_bastion_install`, bastion role (removes obsolete `lab-post-sno-boot.sh` if present)
+- [docs/deploy/lab-power-cycle.md](deploy/lab-power-cycle.md) §4 — post power-on checklist; do not restart kubelet to fix ingress
+
 ### Changed (ImageSet single-pin + OCP 5 virt-lvms)
 - Lab ImageSets pin **4.22.22** + Virt **4.22.9** + LVMS **4.22.0** (no z-stream span)
 - Note: **4.22.23** release image exists, but oc-mirror Cincinnati `stable-4.22` returned no nodes → lab pin stayed on **4.22.22**

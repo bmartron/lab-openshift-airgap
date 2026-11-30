@@ -11,7 +11,7 @@ Procédure pour éteindre et rallumer le lab sans casser le SNO (DNS, registry, 
 | 1 | `dns` | `172.16.10.11` | dnsmasq + **NTP** (chrony) |
 | 2 | `registry` | `172.16.10.20` | mirror `registry:2` (Podman) |
 | 3 | `bastion` | `172.16.10.10` | `oc`, contrôles |
-| 4 | `ocp-sno` | `172.16.10.100` | OpenShift SNO GA |
+| 4 | `ocp-master-0` | `172.16.10.100` | OpenShift SNO GA |
 
 Proxmox : `192.168.1.147` (LAN, `vmbr0`).
 
@@ -23,7 +23,7 @@ Proxmox : `192.168.1.147` (LAN, `vmbr0`).
 
 Sur **Proxmox** (`192.168.1.147`) ou CLI :
 
-1. **SNO** (`ocp-sno`) — Shutdown (ACPI), pas Stop sauf urgence.
+1. **SNO** (`ocp-master-0`) — Shutdown (ACPI), not Stop unless emergency.
 2. **Registry** — Shutdown ou laisser tourner si tu n’éteins que le SNO.
 3. **DNS** — Shutdown.
 4. **Bastion** — optionnel (souvent laissée pour préparer le mirror).
@@ -47,61 +47,69 @@ Vérifier que le stockage NFS est monté (VMs sur NFS).
 | C | **Bastion** `172.16.10.10` | SSH OK |
 | D | **SNO** `172.16.10.100` | **seulement après** script OK |
 
-### 3. Contrôle depuis la bastion
+### 3. Checks from the bastion
 
-Copier le script du dépôt sur la bastion (une fois) :
-
-Sur la **bastion** (ou en une ligne depuis le Mac) :
+Prefer Ansible (Mac → bastion):
 
 ```bash
-ssh -J root@192.168.1.147 bernard@172.16.10.10 'mkdir -p ~/lab/scripts'
+cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
+ansible-playbook playbooks/bastion-scripts.yml
 ```
 
-Depuis le **Mac** :
+That deploys `~/lab/scripts/lab-startup-check.sh` and `~/lab/scripts/lab-post-power-on.sh`.
+
+Run **before** starting OCP nodes (or right after infra is up):
 
 ```bash
-scp -J root@192.168.1.147 \
-  /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/bastion/scripts/lab-startup-check.sh \
-  bernard@172.16.10.10:~/lab/scripts/
-```
-
-Puis sur la bastion :
-
-```bash
-chmod +x ~/lab/scripts/lab-startup-check.sh
-```
-
-Lancer **avant** de démarrer (ou juste après le démarrage de) le SNO :
-
-```bash
+# bastion — bernard@172.16.10.10 (from Mac: ssh -J root@192.168.1.147 bernard@172.16.10.10)
 ~/lab/scripts/lab-startup-check.sh
 ```
 
-Code de sortie **0** = prérequis OK pour démarrer ou laisser finir le boot du SNO.
+Exit code **0** = prerequisites OK to start / finish OCP boot.
 
-### Équivalent Ansible
+### Ansible equivalent
 
 | | |
 |---|---|
 | **Playbook** | `ansible/playbooks/bastion-scripts.yml` |
-| **Hôte** | `bastion` |
-| **Commande (Mac)** | `cd ansible && ansible-playbook playbooks/bastion-scripts.yml --ask-become-pass` |
-| **Couverture** | Déploie `~/lab/scripts/lab-startup-check.sh` (évite `scp` manuel) |
-| **Hors Ansible** | Exécution du script sur la bastion après boot infra |
+| **Host** | `bastion` |
+| **Command (Mac)** | `cd ansible && ansible-playbook playbooks/bastion-scripts.yml` |
+| **Coverage** | Syncs `lab-startup-check.sh`, `lab-post-power-on.sh`, mirror helpers |
+| **Outside Ansible** | Run the scripts on bastion after infra boot |
 
-### 4. Après démarrage du SNO
+### 4. After OCP power-on (sno or compact3)
 
-Délai typique : **20–45 min** (RAM qui monte, CO qui passent au vert).
+Typical delay: **20–45 min** (RAM ramps up, ClusterOperators go green). After a **multi-day** lab shutdown, kubelet client/serving CSRs often stay **Pending** until `machine-approver` catches up — console/ingress then look broken (`:443` refused, anonymous kubelet). Same pattern on **sno** and **compact3**.
 
-Sur la bastion :
+On the **bastion** (`bernard@172.16.10.10`):
 
 ```bash
-export KUBECONFIG=~/lab/4.22-ga/auth/kubeconfig-admin   # ou lb-ext copié depuis le nœud
-oc get nodes
-curl -k -s -o /dev/null -w "healthz %{http_code}\n" https://172.16.10.100:6443/healthz
+export KUBECONFIG=~/lab/4.22-ga/auth/kubeconfig   # or kubeconfig-admin (lb-ext)
+~/lab/scripts/lab-post-power-on.sh
 ```
 
-Console : voir [proxmox/access.md](../../proxmox/access.md) (tunnel depuis le Mac).
+What it does:
+
+1. Wait until **all** nodes are **Ready** (default timeout 600s; `--timeout 900`).
+2. Check API `https://api.ocp.lab.local:6443/healthz` and `machine-approver`.
+3. Approve **only** Pending CSRs with signers `kubernetes.io/kube-apiserver-client-kubelet` and `kubernetes.io/kubelet-serving` (skips other signers).
+4. Check console/ingress URL and remaining Pending CSRs.
+
+Optional: `--no-approve` (list only), `--watch` (live `watch` loop).
+
+Manual monitor (same idea):
+
+```bash
+watch -n 5 'oc get node; echo; oc get co; echo; oc get csr | grep Pending || echo CSR:none; oc get pods -n openshift-ingress'
+```
+
+**Do not** restart kubelet to “fix” ingress — that queues more CSRs and can leave nodes anonymous until approve. Prefer:
+
+```bash
+oc delete pod -n openshift-ingress -l ingresscontroller.operator.openshift.io/deployment-ingresscontroller=default
+```
+
+Console tunnel: [proxmox/access.md](../../proxmox/access.md).
 
 ---
 
@@ -165,13 +173,14 @@ Renforcer le boot : drop-in systemd `After=network-online.target` + `Restart=on-
 
 ## Dépannage après mauvais démarrage
 
-| Symptôme | Cause fréquente | Action |
-|----------|-----------------|--------|
-| SNO long, pas de 443 | DNS/registry down au boot | Ordre de démarrage + script bastion |
-| `node NotReady`, CNI vide | OVN / patch OVS | Voir session debug ; reboot SNO **après** infra OK |
-| CSR `Pending` (kubelet) | approve auto en retard | `oc adm certificate approve` (kubeconfig admin) |
-| CSR `Denied` node-bootstrapper | mauvaises approbations | Ne pas approuver les CSR hors kubelet-serving ; `rm /var/lib/kubelet/kubeconfig` copie bootstrap |
-| `oc` / console | kubeconfig install | `kubeconfig-admin` (lb-ext) sur bastion |
+| Symptom | Likely cause | Action |
+|---------|--------------|--------|
+| SNO slow, no :443 | DNS/registry down at boot | Boot order + `lab-startup-check.sh` |
+| `node NotReady`, empty CNI | OVN / OVS | Debug session; reboot SNO **after** infra OK |
+| CSR `Pending` (kubelet) | `machine-approver` late after multi-day cold start | `~/lab/scripts/lab-post-power-on.sh` (filtered approve) |
+| Ingress :443 refused, HostNetwork stuck | Terminating/Pending router pod holding ports | Delete default router pod; **do not** restart kubelet |
+| CSR `Denied` node-bootstrapper | Wrong approvals | Do not approve non-kubelet signers; reset kubelet kubeconfig from bootstrap if needed |
+| `oc` / console auth | Install kubeconfig | Use `kubeconfig` / `kubeconfig-admin` (lb-ext) on bastion |
 
 Admin cluster depuis bastion : copier `lb-ext.kubeconfig` depuis le SNO (une fois) :
 

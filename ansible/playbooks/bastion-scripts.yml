@@ -25,6 +25,7 @@
         mode: "0755"
       loop:
         - lab-startup-check.sh
+        - lab-post-power-on.sh
         - verify-mirror-before-sno.sh
         - pull-secret-for-oc-mirror.sh
 
@@ -36,3 +37,4 @@
         - install-config-embed-ca.sh
         - install-config-fix-pullsecret.sh
         - install-config-regenerate.sh
+        - lab-post-sno-boot.sh

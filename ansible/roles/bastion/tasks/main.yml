@@ -117,13 +117,22 @@
     group: "{{ lab_user }}"
     mode: "0755"
 
-- name: Script lab-startup-check.sh
+- name: Lab check scripts (startup + post power-on)
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../../bastion/scripts/lab-startup-check.sh"
-    dest: "{{ bastion_lab_dir }}/scripts/lab-startup-check.sh"
+    src: "{{ playbook_dir }}/../../bastion/scripts/{{ item }}"
+    dest: "{{ bastion_lab_dir }}/scripts/{{ item }}"
     owner: "{{ lab_user }}"
     group: "{{ lab_user }}"
     mode: "0755"
+  loop:
+    - lab-startup-check.sh
+    - lab-post-power-on.sh
+  when: bastion_install_startup_check | bool
+
+- name: Remove renamed lab-post-sno-boot.sh
+  ansible.builtin.file:
+    path: "{{ bastion_lab_dir }}/scripts/lab-post-sno-boot.sh"
+    state: absent
   when: bastion_install_startup_check | bool
 
 - name: Clients OCP (oc, openshift-install, oc-mirror)
