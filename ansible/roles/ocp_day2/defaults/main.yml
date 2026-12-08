@@ -8,6 +8,7 @@ ocp_kubeconfig: "{{ ocp_install_dir }}/auth/kubeconfig"
 ocp_cluster_resources_dir: "{{ ocp_install_dir }}/workspace/working-dir/cluster-resources"
 ocp_registry_ca_path: "{{ bastion_lab_dir | default('/home/bernard/lab') }}/ca.crt"
 
+# Fallback only — discover_cluster_resources.yml overwrites from cs-*.yaml on disk
 ocp_day2_catalog_source_name: cs-redhat-operator-index-v4-22
 
 # Steps (toggle or use --tags)
@@ -49,8 +50,17 @@ ocp_day2_guest_boot_sources:
 
 ocp_day2_osus_namespace: openshift-update-service
 ocp_day2_lvms_namespace: openshift-storage
-ocp_day2_lvms_channel: "{{ ocp_lvms_channel | default('stable-4.22') }}"
-ocp_day2_lvms_starting_csv: "lvms-operator.v{{ ocp_lvms_operator_min_version | default('4.22.0') }}"
+# Channel follows platform major.minor (4.22.z → stable-4.22, 5.0.y → stable-5.0)
+ocp_day2_lvms_channel: >-
+  {{ ocp_lvms_channel
+     | default('stable-' ~ (ocp_platform_version | default('4.22.22') | regex_replace('^([0-9]+\\.[0-9]+).*', '\\1'))) }}
+# Empty = omit startingCSV (OLM picks channel head — preferred for multi-major)
+ocp_day2_lvms_starting_csv: >-
+  {{
+    ('lvms-operator.v' ~ ocp_lvms_operator_min_version)
+    if (ocp_lvms_operator_min_version | default('') | string | length) > 0
+    else ''
+  }}
 ocp_day2_virt_namespace: openshift-cnv
 
 # ClusterVersion upstream path after UpdateService is Ready

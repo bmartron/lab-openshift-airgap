@@ -1,0 +1,52 @@
+---
+# Discover oc-mirror outputs under cluster-resources/ (generate layer → apply layer).
+# Catalog filenames change with the operator index tag (v4-22, v5-0, …).
+
+- name: List oc-mirror CatalogSource / ClusterCatalog manifests
+  ansible.builtin.find:
+    paths: "{{ ocp_cluster_resources_dir }}"
+    patterns:
+      - "cs-*.yaml"
+      - "cc-*.yaml"
+    file_type: file
+  register: ocp_day2_catalog_find
+  tags: [day2, catalog]
+
+- name: List signature ConfigMap manifests
+  ansible.builtin.find:
+    paths: "{{ ocp_cluster_resources_dir }}"
+    patterns:
+      - "signature-configmap.json"
+      - "signature-configmap.yaml"
+    file_type: file
+  register: ocp_day2_signature_find
+  tags: [day2, catalog]
+
+- name: Prefer signature-configmap.json when both JSON and YAML exist
+  ansible.builtin.set_fact:
+    ocp_day2_signature_paths: "{{ (ocp_day2_signature_find.files | default([]) | map(attribute='path') | select('search', 'signature-configmap\\.json$') | list) if ((ocp_day2_signature_find.files | default([]) | map(attribute='path') | select('search', 'signature-configmap\\.json$') | list | length) > 0) else (ocp_day2_signature_find.files | default([]) | map(attribute='path') | list) }}"
+  tags: [day2, catalog]
+
+- name: Build catalog apply path list
+  ansible.builtin.set_fact:
+    ocp_day2_catalog_apply_paths: "{{ (ocp_day2_catalog_find.files | default([]) | map(attribute='path') | list) + (ocp_day2_signature_paths | default([])) }}"
+  tags: [day2, catalog]
+
+- name: Derive CatalogSource name from first cs-*.yaml basename
+  vars:
+    _cs_names: "{{ ocp_day2_catalog_find.files | default([]) | map(attribute='path') | map('basename') | select('match', '^cs-.*\\.yaml$') | map('regex_replace', '\\.yaml$', '') | list }}"
+  ansible.builtin.set_fact:
+    ocp_day2_catalog_source_name: "{{ (_cs_names | first) if (_cs_names | length > 0) else ocp_day2_catalog_source_name }}"
+  tags: [day2, catalog]
+
+- name: Require at least one CatalogSource manifest (cs-*.yaml)
+  ansible.builtin.assert:
+    that:
+      - (ocp_day2_catalog_find.files | default([]) | map(attribute='path') | map('basename') | select('match', '^cs-.*\\.yaml$') | list | length) > 0
+    fail_msg: >-
+      No cs-*.yaml under {{ ocp_cluster_resources_dir }}.
+      Run oc-mirror first (generate layer), then re-run day-2 apply.
+    success_msg: >-
+      CatalogSource {{ ocp_day2_catalog_source_name }}
+      ({{ ocp_day2_catalog_apply_paths | length }} manifest(s) to apply)
+  tags: [day2, catalog]

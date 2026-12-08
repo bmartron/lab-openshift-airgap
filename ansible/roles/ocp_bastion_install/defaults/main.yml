@@ -18,6 +18,17 @@ ocp_mirror_namespace: ocp4-422
 ocp_registry_fqdn: "{{ registry_hostname }}"
 ocp_registry_port: "{{ registry_port }}"
 
+# imageContentSources for agent ISO — include every major art-dev repo the lab
+# mirror may serve (OCP 4.x → ocp-v4.0-art-dev; OCP 5.x → ocp-v5.0-art-dev).
+# Append ocp-vN.0-art-dev when adding a new major; same mirror_suffix for payloads.
+ocp_ics_release_sources:
+  - source: quay.io/openshift-release-dev/ocp-release
+    mirror_suffix: openshift/release-images
+  - source: quay.io/openshift-release-dev/ocp-v4.0-art-dev
+    mirror_suffix: openshift/release
+  - source: quay.io/openshift-release-dev/ocp-v5.0-art-dev
+    mirror_suffix: openshift/release
+
 # Topology — must match terraform/lab-ocp ocp_topology
 # sno | compact3
 ocp_topology: sno

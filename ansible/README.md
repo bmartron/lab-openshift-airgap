@@ -2,6 +2,8 @@
 
 Configures **DNS**, **registry**, and **bastion**; generates OCP install configs / agent ISO; day-2 catalog automation.
 
+**Production model:** **generate** artifacts on the bastion (`bastion-ocp-install` + oc-mirror `cluster-resources/`), then **apply** to the cluster (`bastion-ocp-day2` discovers `cs-*.yaml` / any index tag) — [../docs/deploy/ansible-lifecycle.md](../docs/deploy/ansible-lifecycle.md).
+
 **Human path (official Day 0 / 1 / 2):**  
 [Day 0 — Design](../docs/deploy/DAY0.md) → [Day 1 — Deployment](../docs/deploy/DAY1.md) → [Day 2 — Operations](../docs/deploy/DAY2.md) · [FAQ](../docs/faq/README.md)
 

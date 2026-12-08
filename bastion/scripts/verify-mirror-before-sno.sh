@@ -72,10 +72,21 @@ if [[ ! -f "$IC" ]]; then
   bad "Fichier absent : ${IC}"
 else
   ok "Fichier présent : ${IC}"
-  if grep -q 'imageContentSources:' "$IC" && grep -q 'ocp4-422/openshift/release' "$IC"; then
-    ok "imageContentSources → ocp4-422"
+  if grep -q 'imageContentSources:' "$IC" && grep -q "${OCP_MIRROR_NS}/openshift/release" "$IC"; then
+    ok "imageContentSources → ${OCP_MIRROR_NS}/openshift/release"
   else
-    bad "imageContentSources manquant ou chemin ocp4-422 absent — l'ISO tirera quay.io"
+    bad "imageContentSources manquant ou chemin ${OCP_MIRROR_NS}/openshift/release absent — l'ISO tirera quay.io"
+  fi
+  # Agent needs every major art-dev source mirrored in the ISO (4.x + 5.x lab default)
+  if grep -q 'ocp-v4.0-art-dev' "$IC"; then
+    ok "ICS source ocp-v4.0-art-dev"
+  else
+    bad "ICS sans ocp-v4.0-art-dev — install 4.x tirera quay.io"
+  fi
+  if grep -q 'ocp-v5.0-art-dev' "$IC"; then
+    ok "ICS source ocp-v5.0-art-dev"
+  else
+    bad "ICS sans ocp-v5.0-art-dev — install 5.x tirera quay.io"
   fi
   if grep -q 'additionalTrustBundle:' "$IC" && grep -q 'BEGIN CERTIFICATE' "$IC"; then
     ok "additionalTrustBundle (CA registry) présent"

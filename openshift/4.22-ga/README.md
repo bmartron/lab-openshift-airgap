@@ -458,11 +458,13 @@ Recommended updates:
 
 If you still see `RemoteFailed` / `unknown authority`, confirm §5d then wait and re-run `oc adm upgrade`.
 
-To apply the upgrade:
+To apply a **z-stream** upgrade (same channel family):
 
 ```bash
-oc adm upgrade --to=4.22.22
+oc adm upgrade --to=<TARGET_VERSION>
 ```
+
+For a **major / channel change** (second ImageSet, signatures, CatalogSource, operator Subscriptions): [docs/deploy/upgrade-airgap.md](../../docs/deploy/upgrade-airgap.md).
 
 Console: **Administration → Cluster Settings**.
 

@@ -95,7 +95,7 @@ variable "sno_cpu_cores" {
 
 variable "sno_memory_mb" {
   type    = number
-  default = 32768
+  default = 40960 # 40 GiB
 }
 
 # --- compact3 defaults (used when ocp_topology = compact3) ---

@@ -50,6 +50,8 @@ ocp_imageset_profile: virt-lvms   # lab default (see mirror/imageset-config-4.22
 # ocp_mirror_shortest_path: true
 # OpenShift 5 ImageSet (manual, not an Ansible profile yet):
 #   mirror/imageset-config-5.0-virt-lvms.yaml.example   # 5.0.2 + Virt/LVMS/OSUS
+# ISO ICS (defaults already include ocp-v4.0-art-dev + ocp-v5.0-art-dev):
+# ocp_ics_release_sources:   # override only to add a new major art-dev source
 
 ocp_agent_generate_iso: false          # true = run openshift-install on bastion
 ocp_push_iso_to_proxmox: false        # true = scp agent.x86_64.iso to Proxmox NFS

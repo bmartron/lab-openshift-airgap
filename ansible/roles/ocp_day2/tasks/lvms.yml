@@ -32,7 +32,9 @@
       source: {{ ocp_day2_catalog_source_name }}
       sourceNamespace: openshift-marketplace
       installPlanApproval: Automatic
+    {% if (ocp_day2_lvms_starting_csv | default('') | string | length) > 0 %}
       startingCSV: {{ ocp_day2_lvms_starting_csv }}
+    {% endif %}
     EOF
   environment:
     KUBECONFIG: "{{ ocp_kubeconfig }}"

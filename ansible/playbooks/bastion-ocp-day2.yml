@@ -1,6 +1,9 @@
 ---
-# Day-2 air-gap on an already Ready cluster (OperatorHub, IDMS/ITMS, CatalogSource,
-# registry CA, optional OSUS / ClusterVersion upstream, optional Virt guest boots).
+# Day-2 APPLY layer — air-gap on an already Ready cluster.
+# Discovers CatalogSource manifests from oc-mirror workspace (cs-*-v4-22.yaml,
+# cs-*-v5-0.yaml, …) — no hardcoded index tag.
+# Generate layer: bastion-ocp-install.yml + oc-mirror → cluster-resources/
+# See docs/deploy/ansible-lifecycle.md
 #
 # Prerequisites:
 #   - compact3/SNO install complete
@@ -11,6 +14,8 @@
 # Mac:
 #   cd ansible
 #   ansible-playbook playbooks/bastion-ocp-day2.yml
+#   # pin platform for LVMS channel default (stable-<major.minor>):
+#   ansible-playbook playbooks/bastion-ocp-day2.yml -e ocp_platform_version=5.0.1
 #
 # Tags: marketplace, mirrors, catalog, registry_ca, osus, lvms, guest_boots
 # Skip OSUS:              -e ocp_day2_osus=false

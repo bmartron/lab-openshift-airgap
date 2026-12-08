@@ -18,8 +18,10 @@ Catalog + OSUS (day-2 playbook)
     → LVMS Subscription → LVMCluster (/dev/vdb) → lvms-vg1
     → OpenShift Virtualization (HCO Ready)
     → Guest boots playbook → Catalog / Bootable volumes
-    → Optional: oc adm upgrade
+    → Optional: oc adm upgrade (z-stream or major — see below)
 ```
+
+Major / cross-channel air-gap upgrades (mirror `$TO`, signatures, channel, catalog, operator Subs): **[upgrade-airgap.md](upgrade-airgap.md)**.
 
 ---
 
@@ -27,9 +29,12 @@ Catalog + OSUS (day-2 playbook)
 
 ### 1. Catalog + OSUS (Mac)
 
+Apply layer (discovers `cs-*.yaml` from the oc-mirror workspace — works for v4-22 / v5-0 / …).  
+Lifecycle: [ansible-lifecycle.md](ansible-lifecycle.md).
+
 ```bash
 cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
-ansible-playbook playbooks/bastion-ocp-day2.yml
+ansible-playbook playbooks/bastion-ocp-day2.yml -e ocp_platform_version=5.0.1
 ```
 
 ### 2. Verify catalog (bastion)
@@ -89,11 +94,15 @@ Console: **Bootable volumes** → project **`openshift-virtualization-os-images`
 
 ### 7. Optional — upgrade (bastion)
 
+**Same major (z-stream)** — OSUS already configured; remirror the target pin if needed, then:
+
 ```bash
 export KUBECONFIG=~/lab/4.22-ga/auth/kubeconfig
 oc adm upgrade
-oc adm upgrade --to=4.22.22
+oc adm upgrade --to=<TARGET_VERSION>
 ```
+
+**Major or channel change (e.g. 4.y → 5.y)** — full disconnected sequence (second ImageSet, signatures, `$TO_CHANNEL`, CatalogSource, Subscription retarget): **[upgrade-airgap.md](upgrade-airgap.md)**.
 
 Watch progress (second shell) — platform operators vs OLM CSVs:
 

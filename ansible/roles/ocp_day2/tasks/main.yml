@@ -43,15 +43,24 @@
     'created' in (ocp_day2_mirrors.stdout | default(''))
     or 'configured' in (ocp_day2_mirrors.stdout | default(''))
 
-- name: Apply CatalogSource / CatalogSourceConfig / signatures
+# Resolve cs-*/cc-* / signatures for apply + Subscription source name (LVMS/OSUS)
+- name: Discover CatalogSource / signatures from oc-mirror workspace
+  when: >-
+    (ocp_day2_apply_catalog | bool)
+    or (ocp_day2_osus | bool)
+    or (ocp_day2_install_lvms | bool)
+  tags: [day2, catalog, osus, lvms]
+  ansible.builtin.include_tasks:
+    file: discover_cluster_resources.yml
+    apply:
+      tags: [day2, catalog, osus, lvms]
+
+- name: Apply CatalogSource / ClusterCatalog / signatures
   ansible.builtin.command:
-    cmd: "oc apply -f {{ ocp_cluster_resources_dir }}/{{ item }}"
+    cmd: "oc apply -f {{ item }}"
   environment:
     KUBECONFIG: "{{ ocp_kubeconfig }}"
-  loop:
-    - cs-redhat-operator-index-v4-22.yaml
-    - cc-redhat-operator-index-v4-22.yaml
-    - signature-configmap.yaml
+  loop: "{{ ocp_day2_catalog_apply_paths | default([]) }}"
   when: ocp_day2_apply_catalog | bool
   tags: [day2, catalog]
   register: ocp_day2_catalog

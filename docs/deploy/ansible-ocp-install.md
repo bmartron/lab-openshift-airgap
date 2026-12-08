@@ -95,8 +95,11 @@ That builds `agent.x86_64.iso` on the bastion and copies it to Proxmox `nfs_iso`
 | `ocp_cluster_name` / `ocp_base_domain` | `ocp` / `lab.local` | Rarely |
 | `ocp_platform_min_version` / `ocp_platform_max_version` | = `ocp_platform_version` | Set min≠max to mirror two z-streams for upgrades |
 | `ocp_compact3_nodes` / `ocp_nodes` | role defaults | Override host list if MACs/IPs differ |
+| `ocp_ics_release_sources` | `ocp-release` + `ocp-v4.0-art-dev` + `ocp-v5.0-art-dev` | ISO `imageContentSources`; append `ocp-vN.0-art-dev` for a new major |
 
 **Imageset profile (lab):** `virt-lvms` — examples under [mirror/](../../mirror/)
+
+**ICS / air-gap:** the agent ISO must map every release payload repo the install may pull (`ocp-v4.0-art-dev` for 4.x, `ocp-v5.0-art-dev` for 5.x) to `$MIRROR_NS/openshift/release`. Defaults cover both; otherwise the live environment hits quay and fails DNS in the lab.
 
 ---
 

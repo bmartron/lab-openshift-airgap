@@ -85,7 +85,7 @@ watch -n 5 'oc get clusterversion; echo; oc get co'
 watch -n 5 'oc get csv -A'
 ```
 
-Also referenced in [DAY1.md](DAY1.md) § wait/Ready and [DAY2.md](DAY2.md) § upgrade.
+Also referenced in [DAY1.md](DAY1.md) § wait/Ready and [DAY2.md](DAY2.md) § upgrade · major air-gap path: [upgrade-airgap.md](upgrade-airgap.md).
 
 ---
 

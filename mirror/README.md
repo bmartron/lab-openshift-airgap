@@ -25,6 +25,10 @@ Default in role defaults: **`virt-lvms`**.
 |-------------------|----------|
 | [imageset-config-4.22-virt-lvms.yaml.example](imageset-config-4.22-virt-lvms.yaml.example) (`ocp_imageset_profile: virt-lvms`) | **4.22.22** + Virt/LVMS/OSUS **by channel** (no CSV pin) + guest disks (**lab default**) |
 | [imageset-config-5.0-virt-lvms.yaml.example](imageset-config-5.0-virt-lvms.yaml.example) (manual) | **5.0.2** + Virt/LVMS/OSUS **by channel** + guest disks |
+| [imageset-config-5.0.1-virt-lvms.yaml.example](imageset-config-5.0.1-virt-lvms.yaml.example) (manual) | **5.0.1** pin — same shape; use for a specific `$TO` test |
+
+After mirroring a newer major, follow the generic upgrade checklist: [docs/deploy/upgrade-airgap.md](../docs/deploy/upgrade-airgap.md).  
+Fresh install of that major: regenerate the agent ISO so `imageContentSources` includes the matching `ocp-vN.0-art-dev` (Ansible `ocp_ics_release_sources`) — [docs/deploy/ansible-ocp-install.md](../docs/deploy/ansible-ocp-install.md).
 
 ### Guest OS images (Virt VM tests)
 
@@ -60,7 +64,7 @@ Without `shortestPath`, a wide span can pull thousands of images.
 
 Operators have **no** `shortestPath`. Prefer `minVersion == maxVersion`. Use **one** package entry (oc-mirror rejects duplicate package names).
 
-**4 → 5:** never put `stable-4.22` and `stable-5.0` in the same ImageSet. Mirror [4.22 virt-lvms](imageset-config-4.22-virt-lvms.yaml.example) then [5.0 virt-lvms](imageset-config-5.0-virt-lvms.yaml.example).
+**Major jump (e.g. 4 → 5):** never put both platform channels in the same ImageSet. Mirror the current major ImageSet, then a **separate** ImageSet for the target (examples under this directory). Cluster upgrade steps: [docs/deploy/upgrade-airgap.md](../docs/deploy/upgrade-airgap.md).
 
 Verify on bastion before mirroring: `head -40 ~/lab/4.22-ga/imageset-config.yaml`
 
