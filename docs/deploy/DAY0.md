@@ -1,99 +1,60 @@
-# Day 0 — Design (official Red Hat)
+# Day 0 — Design & Architecture
 
-**Official meaning:** *figure out what resources and requirements are needed before anything runs*  
-([Red Hat — Day 0 / Day 1 / Day 2](https://www.redhat.com/en/blog/how-does-red-hat-support-day-2-operations))
+Decide topology, versions, and storage **before** any deploy. No cluster yet.
 
-In this lab: decide topology and versions, prepare Proxmox/storage/templates and local secrets. **No OpenShift cluster yet.**
+**Stages in this day:** **00** Vars creation (`platform.yml` + `change.yml`).
 
-Next: [DAY1.md](DAY1.md) (Deployment) · Tips: [../faq/README.md](../faq/README.md) · Architecture: [../architecture/architecture.md](../architecture/architecture.md)
-
----
-
-## Design decisions
-
-| Decision | Lab default | Reference |
-|----------|-------------|-----------|
-| Topology | **sno** (`platform: none`) or **compact3** (baremetal + VIP `.50`/`.49`) | [../architecture/architecture.md](../architecture/architecture.md) |
-| OpenShift version | **4.22.22** (V5 gateway **5.0.2**) | [../architecture/versions.md](../architecture/versions.md) |
-| Network | `vmbr1` / `172.16.10.0/24` | [../architecture/network.md](../architecture/network.md) |
-| Bastion dual-NIC | LAN `.144` + lab `.10` | [../architecture/bastion.md](../architecture/bastion.md) |
-| Mirror profile | `virt-lvms` (if Virt + guests) | [../../mirror/README.md](../../mirror/README.md) |
-| OCP disks | OS 120G + LVMS 100G | Terraform `lvms_disk_gb = 100` |
-
----
-
-## Checklist — prepare the platform
-
-### 1. Proxmox network and storage
-
-- [ ] Bridge **`vmbr1`** — [../../proxmox/network.md](../../proxmox/network.md)
-- [ ] Storage: `nfs_vm` + `nfs_iso` (NAS) for dns, bastion, registry, and ISOs; **`local-lvm`** for OCP (NFS is too slow for etcd — [why](../architecture/architecture.md#why-not-nas-nfs)) · [../../terraform/README.md](../../terraform/README.md)
-- [ ] Snippets enabled on `local`
-
-```bash
-# Proxmox root@192.168.1.147
-pvesm status
+```mermaid
+flowchart TB
+  subgraph day0 [Day 0 — Design and Architecture]
+    s00["00 Vars creation"]
+  end
 ```
 
-### 2. RHEL cloud-init templates
+## Architecture
 
-- [ ] `rhel10-nfs` (dns, bastion, registry) · `rhel10-tpl` stays on `local-lvm` as the SSD template source  
-  [../../proxmox/rhel-cloudinit-template.md](../../proxmox/rhel-cloudinit-template.md)
+Read before editing vars:
 
-### 3. Local config and secrets (Mac)
+| Topic | Doc |
+|-------|-----|
+| Lab layout / Proxmox / sizing | [../architecture/architecture.md](../architecture/architecture.md) |
+| Network (`vmbr0` / `vmbr1`) | [../architecture/network.md](../architecture/network.md) |
+| Bastion role | [../architecture/bastion.md](../architecture/bastion.md) |
+| Version pins | [../architecture/versions.md](../architecture/versions.md) |
+| Access / console tunnel | [../../proxmox/access.md](../../proxmox/access.md) |
 
-```bash
-cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy
-cp versions.env.example versions.env
-cp ansible/inventory/hosts.yml.example ansible/inventory/hosts.yml
-cp ansible/inventory/group_vars/all.yml.example ansible/inventory/group_vars/all.yml
-cp terraform/lab-infra/terraform.tfvars.example terraform/lab-infra/terraform.tfvars
-cp terraform/lab-ocp/terraform.tfvars.compact3.example terraform/lab-ocp/terraform.tfvars
-# pull-secret → ansible/files/pull-secret.txt
-```
+## Stage 00 — Vars creation
 
-Set Proxmox token, `ssh_public_key_file`, `ocp_topology`, **`lvms_disk_gb = 100`**.
+Humans edit **two YAML files**, then run one playbook per later stage.
 
-### 4. SSH to Proxmox (Mac)
-
-```bash
-ssh-add --apple-use-keychain ~/.ssh/id_ed25519
-ssh-copy-id root@192.168.1.147
-```
-
-### 5. Registry image tar (once, Mac with Internet)
+| File | Lifetime | Purpose |
+|------|----------|---------|
+| [platform.example.yml](../../ansible/vars/platform.example.yml) → `platform.yml` | Years | Topology, IPs, mirror namespace, install dir |
+| [change-*.example.yml](../../ansible/vars/) → `change.yml` | Per operation | `lab_intent` + version pin + stage flags |
 
 ```bash
-podman pull --platform linux/amd64 docker.io/library/registry:2
-podman save -o ~/Downloads/registry2-amd64.tar docker.io/library/registry:2
-# Point registry_image_tar in ansible inventory/group_vars/all.yml
+# Mac
+cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
+cp vars/platform.example.yml vars/platform.yml
+cp vars/change-install.example.yml vars/change.yml
+# edit topology / MACs / ocp_platform_version …
 ```
 
----
+| Decision | Where |
+|----------|--------|
+| Topology `sno` / `compact3` | `platform.yml` → `ocp_topology` (+ SNO or compact3 section) |
+| Target OCP version | `change.yml` → `ocp_platform_version` / channel |
+| Mirror namespace | `platform.yml` → `ocp_mirror_namespace` |
+| Install dir on bastion | `platform.yml` → `ocp_install_dir` (`~/lab/<cluster>`) |
+| Proxmox / storage | [../architecture/](../architecture/) · Terraform |
 
-## Watch helpers (Day 1 / Day 2 — bastion)
+`lab_intent`: `install` | `upgrade_platform` | `upgrade_operators` — see [ansible/vars/README.md](../../ansible/vars/README.md).
 
-No cluster yet on Day 0. After install produces `~/lab/4.22-ga/auth/kubeconfig` on the bastion (`bernard@192.168.1.144`), use these to follow progress:
+## Load vars on every later playbook
 
 ```bash
-export KUBECONFIG=~/lab/4.22-ga/auth/kubeconfig
-
-# Platform install or upgrade (ClusterVersion + all ClusterOperators)
-watch -n 5 'oc get clusterversion; echo; oc get co'
-
-# OLM operators only (CSV — not the full platform set)
-watch -n 5 'oc get csv -A'
+ansible-playbook playbooks/stage-03-generate-config.yml \
+  -e @vars/platform.yml -e @vars/change.yml --ask-become-pass
 ```
 
-Also referenced in [DAY1.md](DAY1.md) § wait/Ready and [DAY2.md](DAY2.md) § upgrade · major air-gap path: [upgrade-airgap.md](upgrade-airgap.md).
-
----
-
-## Done when
-
-- Design choices recorded (topology, versions, mirror profile)
-- Proxmox + templates ready
-- Local secrets/config present (gitignored)
-- Passwordless SSH to `root@192.168.1.147`
-
-→ [DAY1.md](DAY1.md) — Deployment
+Next: [DAY1.md](DAY1.md) — Deployment & Launch (stages **01 → 08**).

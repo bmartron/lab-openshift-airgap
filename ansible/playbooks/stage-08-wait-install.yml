@@ -1,0 +1,54 @@
+---
+# Stage 08 — Wait for OCP install (bastion).
+# Live logs: see stage-08-wait-install.md (Ansible + tee, or manual wait-for).
+# Mac:
+#   ansible-playbook playbooks/stage-08-wait-install.yml \
+#     -e @vars/platform.yml -e @vars/change.yml
+
+- name: Wait for agent install-complete
+  hosts: bastion
+  gather_facts: false
+  become: false
+  vars_files:
+    - "{{ playbook_dir }}/../inventory/group_vars/all.yml"
+  vars:
+    _install_dir: "{{ ocp_install_dir | default(bastion_lab_dir | default('/home/bernard/lab') ~ '/' ~ (ocp_cluster_name | default('ocp'))) }}"
+  tasks:
+    - name: Restore configs and refresh manifests
+      ansible.builtin.shell: |
+        set -euo pipefail
+        cd {{ _install_dir | quote }}
+        cp config-backup/install-config.yaml config-backup/agent-config.yaml .
+        rm -f .openshift_install_state.json
+        openshift-install agent create cluster-manifests --dir .
+      args:
+        executable: /bin/bash
+
+    - name: Hint — follow live log on bastion
+      ansible.builtin.debug:
+        msg:
+          - "Ansible buffers module stdout until the task ends."
+          - "Live progress (second terminal): ssh bernard@192.168.1.144"
+          - "  tail -f {{ _install_dir }}/wait-for-install.log"
+          - "Or skip this playbook and run wait-for interactively — see stage-08-wait-install.md"
+
+    - name: openshift-install agent wait-for install-complete
+      ansible.builtin.shell: |
+        set -euo pipefail
+        cd {{ _install_dir | quote }}
+        # Line-buffered tee so a parallel `tail -f` sees progress while Ansible waits
+        stdbuf -oL -eL openshift-install agent wait-for install-complete \
+          --dir . --log-level info 2>&1 | tee wait-for-install.log
+      args:
+        executable: /bin/bash
+      register: _wait
+
+    - name: Cluster sanity
+      ansible.builtin.shell: |
+        set -euo pipefail
+        export KUBECONFIG={{ _install_dir }}/auth/kubeconfig
+        oc get clusterversion
+        oc get nodes
+        oc get co
+      args:
+        executable: /bin/bash

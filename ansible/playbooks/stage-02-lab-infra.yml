@@ -1,0 +1,7 @@
+---
+# Stage 02 — Configure lab infra hosts (DNS, registry, bastion OS).
+# Prerequisite: hosts exist — see stage-01-lab-hosts.md (Terraform lab-infra or BM).
+# Orthogonal to OCP version change.
+# Mac: ansible-playbook playbooks/stage-02-lab-infra.yml --ask-become-pass
+
+- import_playbook: lab-infra.yml

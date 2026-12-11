@@ -1,0 +1,13 @@
+---
+# Refresh operator catalog / channels only (after platform is already at target).
+
+lab_intent: upgrade_operators
+
+ocp_platform_version: "5.0.1"
+ocp_lvms_channel: stable-5.0
+
+ocp_agent_generate_iso: false
+ocp_push_iso_to_proxmox: false
+ocp_day2_osus: true
+ocp_day2_install_lvms: false
+ocp_day2_guest_boots: false

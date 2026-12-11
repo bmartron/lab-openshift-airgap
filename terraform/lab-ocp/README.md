@@ -28,7 +28,7 @@ LVMS disk: set `lvms_disk_gb = 100` (default in examples) so **virtio1** exists 
 
 No cloud-init — attach agent ISO (`agent_iso`) or boot from Proxmox UI.
 
-**Install disk hint:** prefer `/dev/disk/by-path/pci-…` in Ansible — [docs/deploy/ansible-ocp-install.md](../../docs/deploy/ansible-ocp-install.md).
+**Install disk hint:** prefer `/dev/disk/by-path/pci-…` in Ansible — [docs/deploy/DAY1.md](../../docs/deploy/DAY1.md).
 
 ## Examples
 

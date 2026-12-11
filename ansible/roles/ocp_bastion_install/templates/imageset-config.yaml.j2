@@ -14,7 +14,7 @@ mirror:
     graph: {{ ocp_mirror_update_graph | default(true) | bool | lower }}
 {% if ocp_imageset_profile != 'platform-only' %}
   operators:
-    - catalog: registry.redhat.io/redhat/redhat-operator-index:v4.22
+    - catalog: {{ ocp_operator_catalog | default('registry.redhat.io/redhat/redhat-operator-index:v4.22') }}
       packages:
 {% if ocp_imageset_profile == 'gitops' %}
         - name: openshift-gitops-operator
@@ -26,6 +26,7 @@ mirror:
         # Channel-only by default (no min/max) → catalog stays consistent with index.
         # Optional pins: set ocp_virt_operator_* / ocp_lvms_operator_* versions in all.yml.
         # One package entry only (oc-mirror rejects duplicates).
+        # LVMS: set defaultChannel when filtering away the catalog default (e.g. 4.22 → 5.0).
         - name: kubevirt-hyperconverged
           channels:
             - name: stable
@@ -34,6 +35,7 @@ mirror:
               maxVersion: {{ ocp_virt_operator_max_version | default(ocp_virt_operator_min_version) }}
 {% endif %}
         - name: lvms-operator
+          defaultChannel: {{ ocp_lvms_channel }}
           channels:
             - name: {{ ocp_lvms_channel }}
 {% if (ocp_lvms_operator_min_version | default('') | string | length) > 0 %}

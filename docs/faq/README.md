@@ -1,15 +1,15 @@
 # FAQ — index
 
-Tips and pitfalls, grouped by **official Red Hat Day** stage.  
-Full answers: [FAQ.md](FAQ.md) · Procedures: [../deploy/DAY0.md](../deploy/DAY0.md) · [DAY1](../deploy/DAY1.md) · [DAY2](../deploy/DAY2.md)
+Tips and pitfalls, grouped by Day.  
+Full answers: [FAQ.md](FAQ.md) · Procedures: [DAY0](../deploy/DAY0.md) · [DAY1](../deploy/DAY1.md) · [DAY2](../deploy/DAY2.md)
 
-## Official Day meanings
+## Day meanings (this lab)
 
-| Day | Meaning | Source |
-|-----|---------|--------|
-| Day 0 | Design | [RH blog](https://www.redhat.com/en/blog/how-does-red-hat-support-day-2-operations) |
-| Day 1 | Deployment | same |
-| Day 2 | Operations / postinstallation | [OCP Day 2 docs](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/postinstallation_configuration/day-2-operations-for-openshift-container-platform-clusters) |
+| Day | Title | Stages |
+|-----|-------|--------|
+| Day 0 | Design & Architecture | **00** Vars creation |
+| Day 1 | Deployment & Launch | 01 → 08 |
+| Day 2 | Operations & Maintenance | 09 · 10 |
 
 ---
 

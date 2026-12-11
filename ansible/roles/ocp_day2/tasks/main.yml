@@ -148,6 +148,6 @@
       - "Check: oc get catalogsource -n openshift-marketplace"
       - "Check: oc get updateservice -n {{ ocp_day2_osus_namespace }}"
       - "Check: oc adm upgrade"
-      - "Guest boots: -e ocp_day2_guest_boots=true (needs Virt + LVMS capacity) — docs/openshift-virt-lab.md"
-      - "Virt/LVMS UI or -e ocp_day2_install_lvms=true — openshift/4.22-ga/README.md § Day-2"
+      - "Guest boots: -e ocp_day2_guest_boots=true (needs Virt + LVMS capacity) — docs/deploy/DAY2.md#lvms-virt"
+      - "Virt/LVMS UI or -e ocp_day2_install_lvms=true — docs/deploy/DAY2.md#lvms-virt"
   tags: [day2]

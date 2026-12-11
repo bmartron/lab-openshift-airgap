@@ -1,6 +1,6 @@
 # Bastion lab scripts
 
-Deployed to `~/lab/scripts/` by `bastion-ocp-install.yml` or `bastion-scripts.yml`.
+Deployed to `~/lab/scripts/` by `stage-03-generate-config.yml` / `stage-04-bastion.yml`.
 
 | Script | Purpose |
 |--------|---------|
@@ -9,4 +9,4 @@ Deployed to `~/lab/scripts/` by `bastion-ocp-install.yml` or `bastion-scripts.ym
 | `lab-post-power-on.sh` | After lab power-on (sno/compact3): wait Ready, approve kubelet CSRs, check API/ingress |
 | `verify-mirror-before-sno.sh` | Preflight after mirror, before agent install |
 
-Install YAML (CA, pullSecret, sshKey): re-run `ansible-playbook playbooks/bastion-ocp-install.yml` — no shell helpers.
+Install YAML (CA, pullSecret, sshKey): re-run `ansible-playbook playbooks/stage-03-generate-config.yml -e @vars/platform.yml -e @vars/change.yml` — no shell helpers.

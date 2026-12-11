@@ -28,9 +28,8 @@ registry_recreate_container: false
 bastion_lab_dir: /home/bernard/lab
 bastion_install_startup_check: true
 
-# Install agent — ansible-playbook playbooks/bastion-ocp-install.yml
-# Topology must match terraform/lab-ocp (sno | compact3)
-# FQDNs: api.ocp.lab.local / *.apps.ocp.lab.local (not versioned in the name)
+# Prefer ansible/vars/platform.yml + change.yml for OCP stages (see vars/README.md).
+# This file still holds lab-infra knobs (DVD, registry tar). Topology must match terraform/lab-ocp.
 ocp_cluster_name: ocp
 ocp_base_domain: lab.local
 ocp_topology: sno
@@ -63,7 +62,7 @@ ocp_push_iso_to_proxmox: false        # true = scp agent.x86_64.iso to Proxmox N
 #   - registry.redhat.io/rhel10/rhel-guest-image:latest
 #   - quay.io/containerdisks/centos-stream:9
 
-# Day-2 (bastion-ocp-day2.yml) — after Ready + oc-mirror:
+# Day-2 (stage-08-day2-apply.yml) — after Ready + oc-mirror:
 # ocp_day2_osus: true
 # ocp_day2_install_lvms: false
 # ocp_day2_install_virt: false

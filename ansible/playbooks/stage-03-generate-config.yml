@@ -1,23 +1,12 @@
 ---
-# Deploys install-config, agent-config, imageset, CA and pull-secret on the bastion.
-# Run from the Mac: cd ansible && ansible-playbook playbooks/bastion-ocp-install.yml
-#
-# Prerequisites:
-#   - lab-infra.yml already OK (DVD, DNS/gw eth0, oc/oc-mirror, /etc/hosts)
-#   - ansible/files/pull-secret.txt — console.redhat.com
-#   - ocp_topology + MACs in inventory/group_vars/all.yml (match terraform/lab-ocp)
-#
-# Cluster sshKey: taken live from bastion ~/.ssh/id_ed25519.pub (created by lab-ssh /
-# lab-infra). No Mac install_ssh_key.pub file.
-#
-# Starts with lab-ssh.yml (bastion key → dns/registry/Proxmox + known_hosts cleanup)
-# so redeploys do not leave Permission denied / host key changed.
-#
-# CA trust: replayed here (idempotent); already done by lab-infra bastion role.
+# Stage 03 — Generate install/agent/imageset YAML on the bastion (no ISO).
+# Mac:
+#   ansible-playbook playbooks/stage-03-generate-config.yml \
+#     -e @vars/platform.yml -e @vars/change.yml --ask-become-pass
 
 - import_playbook: lab-ssh.yml
 
-- name: Lire CA TLS registry
+- name: Read registry CA
   hosts: registry
   gather_facts: false
   become: true
@@ -27,22 +16,23 @@
         src: "{{ registry_data_mount }}/certs/ca.crt"
       register: ocp_registry_ca_slurp
 
-    - name: Exposer CA pour le play bastion
+    - name: Expose CA for bastion play
       ansible.builtin.set_fact:
         ocp_registry_ca_pem: "{{ ocp_registry_ca_slurp.content | b64decode }}"
 
-- name: Bastion — configuration install OCP air-gap
+- name: Bastion — generate OCP configs (ISO off)
   hosts: bastion
   gather_facts: false
   become: true
-  # Single all.yml: inventory/group_vars (loaded by inventory + vars_files).
   vars_files:
     - "{{ playbook_dir }}/../inventory/group_vars/all.yml"
   vars:
     ocp_pull_secret_path: "{{ playbook_dir }}/../files/pull-secret.txt"
     ocp_registry_ca_pem: "{{ hostvars['registry'].ocp_registry_ca_pem }}"
+    ocp_agent_generate_iso: false
+    ocp_push_iso_to_proxmox: false
   pre_tasks:
-    - name: Fusionner registry mirror dans pull secret (évite warning install)
+    - name: Merge registry mirror into pull secret
       ansible.builtin.set_fact:
         ocp_pull_secret_json: "{{ _merged | to_json }}"
       vars:

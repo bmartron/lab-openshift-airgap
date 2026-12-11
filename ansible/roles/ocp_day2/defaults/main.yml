@@ -3,7 +3,7 @@
 # Run on bastion after cluster Ready + oc-mirror workspace exists.
 # Docs: openshift/4.22-ga/README.md § Day-2
 
-ocp_install_dir: "{{ bastion_lab_dir | default('/home/bernard/lab') }}/4.22-ga"
+ocp_install_dir: "{{ bastion_lab_dir | default('/home/bernard/lab') }}/{{ ocp_cluster_name | default('ocp') }}"
 ocp_kubeconfig: "{{ ocp_install_dir }}/auth/kubeconfig"
 ocp_cluster_resources_dir: "{{ ocp_install_dir }}/workspace/working-dir/cluster-resources"
 ocp_registry_ca_path: "{{ bastion_lab_dir | default('/home/bernard/lab') }}/ca.crt"
@@ -23,7 +23,7 @@ ocp_day2_install_virt: false
 
 # Guest OS boot sources (Virt catalog) — not automatic after mirroring additionalImages.
 # Needs Virt installed + LVMS StorageClass with free space (2nd disk /dev/vdb).
-# Docs: docs/openshift-virt-lab.md § Guest OS boot sources
+# Docs: docs/deploy/DAY2.md#lvms-virt
 ocp_day2_guest_boots: false
 ocp_day2_guest_enable_common_boot_image_import: true
 ocp_day2_guest_architectures: amd64

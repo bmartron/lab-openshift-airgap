@@ -1,0 +1,14 @@
+---
+# Stage 09 — Apply day-2 air-gap (IDMS/ITMS, catalog discover, OSUS, optional LVMS).
+# Mac:
+#   ansible-playbook playbooks/stage-09-day2-apply.yml \
+#     -e @vars/platform.yml -e @vars/change.yml
+
+- name: Bastion — OCP day-2 apply
+  hosts: bastion
+  gather_facts: false
+  become: false
+  vars_files:
+    - "{{ playbook_dir }}/../inventory/group_vars/all.yml"
+  roles:
+    - role: ocp_day2

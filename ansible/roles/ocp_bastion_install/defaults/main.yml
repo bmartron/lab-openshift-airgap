@@ -1,10 +1,9 @@
 ---
-# Install directory on bastion (openshift-install --dir)
-ocp_install_dir: "{{ bastion_lab_dir }}/4.22-ga"
-ocp_config_backup_dir: "{{ ocp_install_dir }}/config-backup"
-
 ocp_cluster_name: ocp
 ocp_base_domain: lab.local
+# Install directory on bastion (openshift-install --dir) — named after the cluster
+ocp_install_dir: "{{ bastion_lab_dir }}/{{ ocp_cluster_name }}"
+ocp_config_backup_dir: "{{ ocp_install_dir }}/config-backup"
 ocp_platform_channel: stable-4.22
 # Installer / clients pin (what the cluster is installed at)
 ocp_platform_version: "4.22.22"
@@ -89,6 +88,9 @@ ocp_lvms_channel: stable-4.22
 ocp_lvms_operator_version: ""
 ocp_lvms_operator_min_version: "{{ ocp_lvms_operator_version }}"
 ocp_lvms_operator_max_version: "{{ ocp_lvms_operator_version }}"
+# Operator index tag tracks platform channel (stable-5.0 → v5.0, stable-4.22 → v4.22)
+ocp_operator_index_tag: "v{{ (ocp_platform_channel | default('stable-4.22')) | regex_replace('^(stable|fast|eus|candidate)-', '') }}"
+ocp_operator_catalog: "registry.redhat.io/redhat/redhat-operator-index:{{ ocp_operator_index_tag }}"
 
 # Air-gap OpenShift updates (Cincinnati graph + OSUS operator)
 ocp_mirror_update_graph: true

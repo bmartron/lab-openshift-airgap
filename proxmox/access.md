@@ -35,7 +35,7 @@ ssh-copy-id root@192.168.1.147
 ```
 
 Bernard keys on lab VMs come from Terraform `ssh_public_key_file` (cloud-init) — **Mac** key.
-`lab-ssh.yml` (imported by `lab-infra` / `bastion-ocp-install`) also installs the **bastion**
+`lab-ssh.yml` (imported by `lab-infra` / stage playbooks) also installs the **bastion**
 pubkey on dns/registry and clears stale `known_hosts` after VM recreate.
 
 Alternative: run playbooks from the bastion — `ansible/inventory/hosts.from-bastion.yml.example`.
@@ -83,7 +83,7 @@ EOF
 
 ## OpenShift node SSH (`core@`)
 
-**Bastion only** — never `ssh core@…` from the Mac (install `sshKey` is the bastion pubkey from `bastion-ocp-install`).
+**Bastion only** — never `ssh core@…` from the Mac (install `sshKey` is the bastion pubkey from stage-02 generate).
 
 ```bash
 # bastion → compact3 / SNO (.100–.102)

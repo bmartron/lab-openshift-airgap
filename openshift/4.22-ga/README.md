@@ -1,6 +1,6 @@
 # OpenShift 4.22 GA — agent-based air-gap (SNO or compact3)
 
-**Human path (official Red Hat Day 0 / 1 / 2):** [Day 0 — Design](../../docs/deploy/DAY0.md) → [Day 1 — Deployment](../../docs/deploy/DAY1.md) → [Day 2 — Operations](../../docs/deploy/DAY2.md) · [FAQ](../../docs/faq/README.md)
+**Human path:** [Day 0 — Design & Architecture](../../docs/deploy/DAY0.md) → [Day 1 — Deployment & Launch](../../docs/deploy/DAY1.md) → [Day 2 — Operations & Maintenance](../../docs/deploy/DAY2.md) · [FAQ](../../docs/faq/README.md)
 
 This file is the **detailed** CLI reference. Prefer the Day docs for checklist order.
 
@@ -18,7 +18,7 @@ This file is the **detailed** CLI reference. Prefer the Day docs for checklist o
 ## Recommended order
 
 1. Terraform + `lab-infra.yml`
-2. `**bastion-ocp-install.yml**` with ISO generate + upload to Proxmox (configs do not need the mirror yet)
+2. `**stage-06-agent-iso.yml (after stage-03)**` with ISO generate + upload to Proxmox (configs do not need the mirror yet)
 3. `**oc-mirror**` — [mirror/README.md](../../mirror/README.md)
 4. Verify mirror, **then** boot the SNO (this doc from §3)
 
@@ -40,10 +40,10 @@ Prerequisite for push: Mac can SSH `root@192.168.1.147`. Ansible places the bast
 
 ```bash
 cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
-ansible-playbook playbooks/bastion-ocp-install.yml
+ansible-playbook playbooks/stage-06-agent-iso.yml (after stage-03)
 ```
 
-Details: [docs/deploy/ansible-ocp-install.md](../../docs/deploy/ansible-ocp-install.md).
+Details: [docs/deploy/DAY1.md](../../docs/deploy/DAY1.md).
 
 ### Fallback — ISO by hand on bastion
 
@@ -169,14 +169,14 @@ Resources live under `~/lab/4.22-ga/workspace/working-dir/cluster-resources/` (t
 
 ### Preferred — Ansible day-2 playbook
 
-Automates §1–3, registry CA (§5a), and OSUS through ClusterVersion upstream (§5b–5e). Does **not** start `oc adm upgrade --to=…` (manual). LVMS/Virt install stays optional (UI or `-e`). Guest boot sources (§6): `-e ocp_day2_guest_boots=true` — [docs/deploy/openshift-virt-lab.md](../../docs/deploy/openshift-virt-lab.md).
+Automates §1–3, registry CA (§5a), and OSUS through ClusterVersion upstream (§5b–5e). Does **not** start `oc adm upgrade --to=…` (manual). LVMS/Virt install stays optional (UI or `-e`). Guest boot sources (§6): `-e ocp_day2_guest_boots=true` — [docs/deploy/DAY2.md#lvms-virt](../../docs/deploy/DAY2.md#lvms-virt).
 
 **Validated day-2 order (compact3 + Virt guests):**
 
 | Step | What | How |
 |------|------|-----|
 | 0 | Both disks on OCP VMs | Terraform `lvms_disk_gb = 100` → virtio0 (OS) + virtio1 (`/dev/vdb` LVMS) at create — [terraform/lab-ocp](../../terraform/lab-ocp/) |
-| 1–3 | OperatorHub / IDMS / catalog | `bastion-ocp-day2.yml` (default) |
+| 1–3 | OperatorHub / IDMS / catalog | `stage-09-day2-apply.yml` (default) |
 | 4a | LVMS Subscription | UI or `-e ocp_day2_install_lvms=true` |
 | 4b | **LVMCluster** on `/dev/vdb` | UI or YAML — creates SC **`lvms-vg1`** (not in the Subscription playbook) |
 | 4c | OpenShift Virtualization (HCO) | UI OperatorHub (`kubevirt-hyperconverged`) — no Ansible tasks yet |
@@ -188,7 +188,7 @@ Agent install already pins OS to virtio0 via `rootDeviceHints` (`/dev/disk/by-pa
 
 ```bash
 cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
-ansible-playbook playbooks/bastion-ocp-day2.yml
+ansible-playbook playbooks/stage-09-day2-apply.yml
 # Skip OSUS:     -e ocp_day2_osus=false
 # Also LVMS sub: -e ocp_day2_install_lvms=true
 # Guest boots:   -e ocp_day2_guest_boots=true --tags guest_boots
@@ -315,7 +315,7 @@ oc get csv -n openshift-cnv
 oc get hyperconverged -n openshift-cnv
 ```
 
-Details: [docs/deploy/openshift-virt-lab.md](../../docs/deploy/openshift-virt-lab.md).
+Details: [docs/deploy/DAY2.md#lvms-virt](../../docs/deploy/DAY2.md#lvms-virt).
 
 ### 5. Air-gap updates (Cincinnati / OSUS)
 
@@ -464,7 +464,7 @@ To apply a **z-stream** upgrade (same channel family):
 oc adm upgrade --to=<TARGET_VERSION>
 ```
 
-For a **major / channel change** (second ImageSet, signatures, CatalogSource, operator Subscriptions): [docs/deploy/upgrade-airgap.md](../../docs/deploy/upgrade-airgap.md).
+For a **major / channel change** (second ImageSet, signatures, CatalogSource, operator Subscriptions): [docs/deploy/DAY2.md#upgrade](../../docs/deploy/DAY2.md#upgrade).
 
 Console: **Administration → Cluster Settings**.
 
@@ -479,7 +479,7 @@ After LVMS (`lvms-vg1` **with capacity**) + Virt HCO Ready:
 ```bash
 # Mac — preferred
 cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
-ansible-playbook playbooks/bastion-ocp-day2.yml -e ocp_day2_guest_boots=true --tags guest_boots
+ansible-playbook playbooks/stage-09-day2-apply.yml -e ocp_day2_guest_boots=true --tags guest_boots
 ```
 
 **Bastion — wait for import:**
@@ -506,4 +506,4 @@ Lab findings (4.22):
 | fedora / centos10 ImagePullBackOff | Disable those system crons (playbook does this) |
 | PVC Bound but UI empty | Console project ≠ `openshift-virtualization-os-images` |
 
-Full detail: [docs/deploy/openshift-virt-lab.md](../../docs/deploy/openshift-virt-lab.md) § Guest OS boot sources.
+Full detail: [docs/deploy/DAY2.md#lvms-virt](../../docs/deploy/DAY2.md#lvms-virt).

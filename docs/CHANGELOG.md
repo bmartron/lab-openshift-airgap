@@ -41,7 +41,7 @@
 
 ### Docs (Day-2 Virt / LVMS / guest boots — lab-validated)
 - [openshift/4.22-ga/README.md](../openshift/4.22-ga/README.md) § Day-2 — order: disks at Terraform create → LVMS sub → **LVMCluster** → Virt → guest_boots; console project filter for bootable volumes
-- [docs/deploy/openshift-virt-lab.md](deploy/openshift-virt-lab.md) — disk by-path map, DataSource Ready checks, Bootable volumes UI tip
+- Virt/LVMS lab notes — now in [deploy/DAY2.md](deploy/DAY2.md)#lvms-virt (disk by-path, DataSource Ready, Bootable volumes)
 - [README.md](../README.md) Day-2 table aligned; guest boots marked validated on compact3
 
 ### Removed (lab scope)

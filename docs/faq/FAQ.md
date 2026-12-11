@@ -182,6 +182,6 @@ Same stack. Set `ocp_topology` in Terraform **and** Ansible; regenerate ISO via 
 |-------|-----|
 | Day path | [DAY0](../deploy/DAY0.md) · [DAY1](../deploy/DAY1.md) · [DAY2](../deploy/DAY2.md) |
 | IaC | [../deploy/iac.md](../deploy/iac.md) |
-| Virt extras | [../deploy/openshift-virt-lab.md](../deploy/openshift-virt-lab.md) |
+| Virt / upgrade | [DAY2.md](../deploy/DAY2.md) (§ LVMS/Virt · § upgrade) |
 | CLI detail | [../../openshift/4.22-ga/README.md](../../openshift/4.22-ga/README.md) |
 | Mirror | [../../mirror/README.md](../../mirror/README.md) |

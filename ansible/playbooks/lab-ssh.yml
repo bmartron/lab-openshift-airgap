@@ -4,7 +4,7 @@
 # Keys:
 #   Mac     → Terraform cloud-init (ssh_public_key_file) on dns/registry/bastion
 #   Bastion → ~/.ssh/id_ed25519 (this playbook): dns/registry authorized_keys,
-#             Proxmox root (ISO scp), SNO install-config (bastion-ocp-install)
+#             Proxmox root (ISO scp), SNO install-config (stage-02 / stage-05)
 #
 # Mac:
 #   cd ansible && ansible-playbook playbooks/lab-ssh.yml --ask-become-pass

@@ -1,0 +1,40 @@
+---
+# Stage 05 — Mirror images (phase 1: print the exact oc-mirror command).
+# Full automation later. Requires stage-03 imageset on bastion.
+# Mac:
+#   ansible-playbook playbooks/stage-05-mirror.yml \
+#     -e @vars/platform.yml -e @vars/change.yml
+
+- name: Print oc-mirror command for bastion
+  hosts: bastion
+  gather_facts: false
+  become: false
+  vars_files:
+    - "{{ playbook_dir }}/../inventory/group_vars/all.yml"
+  vars:
+    _install_dir: "{{ ocp_install_dir | default(bastion_lab_dir | default('/home/bernard/lab') ~ '/' ~ (ocp_cluster_name | default('ocp'))) }}"
+    _ns: "{{ ocp_mirror_namespace | default('ocp4-422') }}"
+    _reg: "{{ registry_hostname | default('registry.lab.local') }}:{{ registry_port | default(5000) }}"
+  tasks:
+    - name: Assert imageset exists
+      ansible.builtin.stat:
+        path: "{{ _install_dir }}/imageset-config.yaml"
+      register: _imageset
+
+    - name: Fail if stage-03 not run
+      ansible.builtin.assert:
+        that:
+          - _imageset.stat.exists
+        fail_msg: "Missing {{ _install_dir }}/imageset-config.yaml — run stage-03-generate-config first."
+
+    - name: oc-mirror command (run on bastion)
+      ansible.builtin.debug:
+        msg:
+          - "SSH: bernard@192.168.1.144 (or bernard@172.16.10.10)"
+          - "Prefer patched binary if present: ~/lab/bin/oc-mirror-2.1.0-patches"
+          - >-
+            cd {{ _install_dir }} && oc-mirror -c imageset-config.yaml
+            --workspace file://{{ _install_dir }}/workspace
+            docker://{{ _reg }}/{{ _ns }}
+            --authfile ~/lab/pull-secret-oc-mirror.txt --v2
+          - "Then verify tags for ocp_platform_version in the registry."

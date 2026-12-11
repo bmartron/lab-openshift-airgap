@@ -1,0 +1,21 @@
+---
+# One change operation — install from scratch at a pinned version.
+# cp change-install.example.yml change.yml
+
+lab_intent: install
+
+ocp_platform_version: "5.0.1"
+ocp_platform_channel: stable-5.0
+ocp_platform_min_version: "{{ ocp_platform_version }}"
+ocp_platform_max_version: "{{ ocp_platform_version }}"
+ocp_mirror_shortest_path: true
+
+ocp_imageset_profile: virt-lvms
+ocp_lvms_channel: stable-5.0
+
+# Stage flags
+ocp_agent_generate_iso: false
+ocp_push_iso_to_proxmox: false
+ocp_day2_install_lvms: false
+ocp_day2_guest_boots: false
+ocp_day2_osus: true

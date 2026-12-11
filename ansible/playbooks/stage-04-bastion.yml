@@ -1,0 +1,20 @@
+---
+# Stage 04 — Bastion ready for the change target (clients, packages, trust).
+# Uses bastion role (includes OCP clients for ocp_platform_version).
+# Mac:
+#   ansible-playbook playbooks/stage-04-bastion.yml \
+#     -e @vars/platform.yml -e @vars/change.yml --ask-become-pass
+
+- import_playbook: lab-ssh.yml
+
+- name: Bastion — clients and lab trust for target version
+  hosts: bastion
+  gather_facts: false
+  become: true
+  vars_files:
+    - "{{ playbook_dir }}/../inventory/group_vars/all.yml"
+  roles:
+    - role: rhel_dvd
+      when: rhel_dvd_repo_enable | default(true) | bool
+    - role: common
+    - role: bastion

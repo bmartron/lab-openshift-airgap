@@ -1,6 +1,6 @@
 # Local files (Mac) — not versioned
 
-Place here before `ansible-playbook playbooks/bastion-ocp-install.yml`:
+Place here before stage-02 / stage-05:
 
 | File | Source |
 |------|--------|
@@ -10,7 +10,7 @@ Place here before `ansible-playbook playbooks/bastion-ocp-install.yml`:
 cp ~/Downloads/pull-secret.txt ansible/files/pull-secret.txt
 ```
 
-**SNO `sshKey`**: not a Mac file. `bastion-ocp-install` reads the live bastion pubkey
+**SNO `sshKey`**: not a Mac file. `stage-03-generate-config` reads the live bastion pubkey
 `/home/<lab_user>/.ssh/id_ed25519.pub` (created by `lab-infra` / this role).
 See [proxmox/access.md](../../proxmox/access.md) § OpenShift node SSH.
 

@@ -1,144 +1,119 @@
-# Day 1 — Deployment (official Red Hat)
+# Day 1 — Deployment & Launch
 
-**Official meaning:** *install, set up, and configure the software*  
-([Red Hat — Day 0 / Day 1 / Day 2](https://www.redhat.com/en/blog/how-does-red-hat-support-day-2-operations))
+Bring up lab hosts, generate configs, mirror, agent ISO, OCP infra, wait until Ready.
 
-In this lab: create VMs, configure common services and install OC requirements, mirror images, boot the agent ISO, wait until the cluster is **Ready**.
+**Stages in this day:** **01 → 08**.
 
-Prereq: [DAY0.md](DAY0.md) · Next: [DAY2.md](DAY2.md) · Tips: [../faq/README.md](../faq/README.md)
+```mermaid
+flowchart TB
+  subgraph day1 [Day 1 — Deployment and Launch]
+    s01["01 Lab hosts deploy"]
+    s02[02 Lab config]
+    s03[03 Generate YAML]
+    s04["04 Config Bastion for target version"]
+    s05["05 Mirror synchronization"]
+    s06["06 Agent ISO generation"]
+    s07["07 Deploy OCP infra"]
+    s08["08 Wait for OCP install"]
+    s01 --> s02 --> s03 --> s04 --> s05 --> s06 --> s07 --> s08
+  end
+```
 
-**Hosts:** Mac = Terraform/Ansible · Bastion `bernard@192.168.1.144` · OCP `core@` from bastion only — [../../proxmox/access.md](../../proxmox/access.md)
+Prerequisite: [DAY0.md](DAY0.md) vars in place. Access: [../../proxmox/access.md](../../proxmox/access.md).
 
-Do **not** boot OCP nodes until the mirror verifies OK.
+## Stages (Day 1)
 
----
+| Stage | Playbook / action | When |
+|-------|-------------------|------|
+| **01** Lab hosts deploy | [stage-01-lab-hosts.md](../../ansible/playbooks/stage-01-lab-hosts.md) — Terraform `lab-infra` or BM | First build / rebuild hosts |
+| **02** Lab config | `stage-02-lab-infra.yml` | After hosts exist |
+| **03** Generate YAML | `stage-03-generate-config.yml` | Always before mirror |
+| **04** Config Bastion for target version | `stage-04-bastion.yml` | Clients / packages for pinned OCP version |
+| **05** Mirror synchronization | `stage-05-mirror.yml` then `oc-mirror` on bastion | Always |
+| **06** Agent ISO generation | `stage-06-agent-iso.yml` | Install / reinstall only |
+| **07** Deploy OCP infra | [stage-07-ocp-infra.md](../../ansible/playbooks/stage-07-ocp-infra.md) — Terraform `lab-ocp` or BM | Install |
+| **08** Wait for OCP install | [stage-08-wait-install.md](../../ansible/playbooks/stage-08-wait-install.md) — Ansible **or** manual `wait-for` | Install |
 
-## Checklist — deploy until Ready
+## Commands (Day 1)
 
-### 1. Infra VMs (Mac)
+### 01 — Lab hosts deploy
 
 ```bash
+# Mac — Proxmox lab default (or BM — see stage-01-lab-hosts.md)
 cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/terraform/lab-infra
-terraform init -upgrade && terraform apply
+terraform apply -auto-approve
 ```
 
-### 2. Clear SSH keys + check bastion (Mac)
+### 02 — Lab config
 
 ```bash
-ssh-keygen -R 192.168.1.144
-ssh-keygen -R 172.16.10.11
-ssh-keygen -R 172.16.10.20
-ssh -o StrictHostKeyChecking=accept-new bernard@192.168.1.144 'hostname'
+# Mac
+cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
+ansible-playbook playbooks/stage-02-lab-infra.yml --ask-become-pass
 ```
 
-### 3. Configure common services + Install OC requirements (Mac)
+### 03 — Generate YAML
 
 ```bash
 cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
-ansible-playbook playbooks/lab-infra.yml --ask-become-pass
+ansible-playbook playbooks/stage-03-generate-config.yml \
+  -e @vars/platform.yml -e @vars/change.yml --ask-become-pass
 ```
 
-### 4. Install configs + imageset (Mac)
-
-In `ansible/inventory/group_vars/all.yml`: `ocp_topology: compact3` (leave ISO flags `false` for now).
+### 04 — Config Bastion for target version
 
 ```bash
-cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
-ansible-playbook playbooks/bastion-ocp-install.yml
+ansible-playbook playbooks/stage-04-bastion.yml \
+  -e @vars/platform.yml -e @vars/change.yml \
+  -e bastion_install_oc_mirror=false --ask-become-pass
 ```
 
-Deploys `install-config` / `agent-config` / `imageset-config.yaml` on the bastion. Detail: [ansible-ocp-install.md](ansible-ocp-install.md)
+(`bastion_install_oc_mirror=false` when using a patched `~/lab/bin/oc-mirror-*`.)
 
-### 5. Mirror (bastion)
-
-Host: `bernard@192.168.1.144`. Detail / profiles: [../../mirror/README.md](../../mirror/README.md).
+### 05 — Mirror synchronization
 
 ```bash
-cd ~/lab/4.22-ga
+# Mac — print command
+ansible-playbook playbooks/stage-05-mirror.yml \
+  -e @vars/platform.yml -e @vars/change.yml
 
-oc-mirror -c imageset-config.yaml \
-  --workspace file://$HOME/lab/4.22-ga/workspace \
+# Bastion — bernard@192.168.1.144 (prefer patched binary if present)
+cd ~/lab/ocp
+~/lab/bin/oc-mirror-2.1.0-patches -c imageset-config.yaml \
+  --workspace file://$PWD/workspace \
   docker://registry.lab.local:5000/ocp4-422 \
-  --authfile ~/lab/pull-secret-oc-mirror.txt \
-  --v2
+  --authfile ~/lab/pull-secret-oc-mirror.txt --v2
 ```
 
-Then verify:
+### 06 — Agent ISO generation
 
 ```bash
-~/lab/scripts/verify-mirror-before-sno.sh ~/lab/4.22-ga
-~/lab/scripts/lab-startup-check.sh
+ansible-playbook playbooks/stage-06-agent-iso.yml \
+  -e @vars/platform.yml -e @vars/change.yml \
+  -e ocp_agent_generate_iso=true -e ocp_push_iso_to_proxmox=true \
+  --ask-become-pass
 ```
 
-### 6. Agent ISO generate + push (Mac)
-
-After the mirror is OK, re-run the OCP playbook with ISO build + copy to Proxmox NFS:
+### 07 — Deploy OCP infra
 
 ```bash
+# Mac (or BM — see stage-07-ocp-infra.md)
+cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/terraform/lab-ocp
+terraform apply -auto-approve
+```
+
+### 08 — Wait for OCP install
+
+Ansible (A) or live on bastion (B) — [stage-08-wait-install.md](../../ansible/playbooks/stage-08-wait-install.md).
+
+```bash
+# A — Mac
 cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/ansible
-ansible-playbook playbooks/bastion-ocp-install.yml --ask-become-pass \
-  -e ocp_agent_generate_iso=true \
-  -e ocp_push_iso_to_proxmox=true
+ansible-playbook playbooks/stage-08-wait-install.yml \
+  -e @vars/platform.yml -e @vars/change.yml
+# live log: ssh bernard@192.168.1.144 'tail -f ~/lab/ocp/wait-for-install.log'
 ```
 
-### 7. OCP VMs (Mac) — both disks
+After reinstall, on bastion: `ssh-keygen -R 172.16.10.100` before `ssh core@…`.
 
-`terraform/lab-ocp/terraform.tfvars`: `lvms_disk_gb = 100`, agent ISO on CD-ROM.
-
-```bash
-cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/terraform/lab-ocp
-terraform apply
-```
-
-| Disk | Guest | Role |
-|------|-------|------|
-| virtio0 120G | `/dev/vda` · `pci-0000:06:0a.0` | RHCOS (`rootDeviceHints`) |
-| virtio1 100G | `/dev/vdb` · `pci-0000:06:0b.0` | LVMS (Day 2) |
-
-### 8. Wait for install (bastion)
-
-Rendezvous = **`172.16.10.100`**.
-
-```bash
-cd ~/lab/4.22-ga
-cp config-backup/install-config.yaml config-backup/agent-config.yaml .
-rm -f .openshift_install_state.json
-openshift-install agent create cluster-manifests --dir .
-openshift-install agent wait-for install-complete --dir . --log-level info
-```
-
-In a **second** bastion shell, once `auth/kubeconfig` exists, watch platform operators:
-
-```bash
-export KUBECONFIG=~/lab/4.22-ga/auth/kubeconfig
-watch -n 5 'oc get clusterversion; echo; oc get co'
-```
-
-(`oc get csv -A` is only OLM operators later — Day 2. Cheat sheet also in [DAY0.md](DAY0.md).)
-
-### 9. Confirm Ready (bastion)
-
-```bash
-export KUBECONFIG=~/lab/4.22-ga/auth/kubeconfig
-oc get nodes
-oc get co
-```
-
----
-
-## Rebuild OCP only
-
-```bash
-cd /Users/bmartron/Documents/Cursor/Projet-Airgap-deploy/terraform/lab-ocp
-terraform destroy -auto-approve && terraform apply -auto-approve
-```
-
-Full rebuild notes: [iac.md](iac.md)
-
----
-
-## Done when
-
-Cluster **Ready** — nodes Ready, cluster operators available.
-
-→ [DAY2.md](DAY2.md) — Operations
+Next: [DAY2.md](DAY2.md) — Operations & Maintenance (stages **09** / **10**).

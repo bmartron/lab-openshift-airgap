@@ -37,13 +37,13 @@ flowchart TB
     BASTION0 -.->|"Internet prep / clients"| BASTION1
 ```
 
-## Official stages → lab
+## Days → lab stages
 
-| Red Hat Day | Lab |
-|-------------|-----|
-| Day 0 Design | Topology, sizing, Proxmox/templates/secrets — [../deploy/DAY0.md](../deploy/DAY0.md) |
-| Day 1 Deployment | VMs, mirror, agent install → Ready — [../deploy/DAY1.md](../deploy/DAY1.md) |
-| Day 2 Operations | Catalog, OSUS, LVMS, Virt — [../deploy/DAY2.md](../deploy/DAY2.md) |
+| Day | Title | Lab |
+|-----|-------|-----|
+| Day 0 | Design & Architecture | Vars + topology / sizing — [../deploy/DAY0.md](../deploy/DAY0.md) |
+| Day 1 | Deployment & Launch | Stages 01→08 — [../deploy/DAY1.md](../deploy/DAY1.md) |
+| Day 2 | Operations & Maintenance | Stages 09·10 (catalog, Virt, upgrade) — [../deploy/DAY2.md](../deploy/DAY2.md) |
 
 ## VM sizing (NUC 64 GiB)
 
