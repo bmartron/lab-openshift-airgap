@@ -13,15 +13,18 @@ A **personal air-gap OpenShift lab** on Proxmox: isolated L2 (`vmbr1`), local re
 
 Operate by **Days** (00 → 10): edit `platform.yml` + `change.yml`, then one stage at a time — [DAY0](docs/deploy/DAY0.md) · [DAY1](docs/deploy/DAY1.md) · [DAY2](docs/deploy/DAY2.md).
 
-## OpenShift install modes (overview)
+## OpenShift install methods (overview)
 
-| Mode | Network | How it works | Pros | Cons |
-|------|---------|--------------|------|------|
-| **Assisted Installer (connected)** | Cluster hosts (or the service) reach Red Hat / quay | UI or API on [console.redhat.com](https://console.redhat.com) (SaaS) or on-prem Assisted Service; discovery ISO; pull images from the Internet | Fast to start; guided UI; good for learning / PoC with outbound access | Needs Internet for pull; not suitable for true air-gap; less control over exact mirror content |
-| **Assisted Installer (disconnected)** | No direct Internet from the cluster | On-prem Assisted Service + mirrored release/operators; still an Assisted *service* workflow (discovery, inventory, UI/API) | Same Assisted UX as connected; works offline once the service and mirrors are fed | Heavier: run and maintain Assisted Service; more moving parts than Agent for a small lab |
-| **Agent-based installer** (**this lab**) | Fully air-gap after mirror | `install-config` + `agent-config` (+ pull-secret / CA) → `openshift-install agent create image` → boot ISO/USB → rendezvous host; no Assisted Service | No Assisted Service VM; fits a small Proxmox lab; reproducible YAML; matches disconnected ICS / registry | Less “wizard” UI; you own DNS, NTP, MACs, root disks, and mirror correctness |
+Aligned with Red Hat’s [installation process](https://docs.redhat.com/en/documentation/red_hat_openshift/4.22/plan-installation_process) (four methods). Assisted can run **connected** or **disconnected** (same method, different network).
 
-This repository standardizes on **Agent-based** install after an **oc-mirror** registry.
+| Method | How it works | Pros | Cons |
+|--------|--------------|------|------|
+| **Assisted Installer** | Configure via UI or API (SaaS [console.redhat.com](https://console.redhat.com) or on-prem Assisted Service). Download a **discovery ISO**, boot hosts; an agent provisions the cluster. No `openshift-install` binary for this flow. **Connected:** pulls from Red Hat / quay. **Disconnected:** on-prem Assisted Service + mirrored content. | Guided UX; RH often prefers it when reachable; works offline once Assisted Service + mirrors exist | Connected needs Internet; disconnected needs running/maintaining Assisted Service — heavier than Agent for a small lab |
+| **Agent-based Installer** (**this lab**) | Download the Agent-based Installer, set `install-config` + `agent-config` (+ pull-secret / CA), generate a discovery/agent image, boot hosts. The agent talks to the installer and provisions nodes. **Ideal for disconnected / air-gap** after `oc-mirror`. | No Assisted Service VM; no separate bootstrap provisioner machine; reproducible YAML; fits this Proxmox air-gap lab | Less wizard UI; you own DNS, NTP, MACs, disks, and mirror correctness |
+| **Installer-provisioned infrastructure (IPI)** | `openshift-install` acts as a wizard and **provisions** networking / machines / OS where the platform allows (cloud, some virtual). Bare metal still needs you to supply much of the infra. | Less manual infra when the platform supports it | Not the model for this isolated Proxmox bare-metal-style lab |
+| **User-provisioned infrastructure (UPI)** | You provision all infra (machines, LB, DNS, storage); the install program only generates assets you apply. | Full control of every resource | You operate bootstrap + infra yourself; more ops than Agent for this lab |
+
+Red Hat guidance in short: prefer **Assisted** when you can; prefer **Agent-based** for **disconnected** environments (avoids a provisioner/bootstrap VM). This repository standardizes on **Agent-based** after an **oc-mirror** registry.
 
 ## Agent installer — YAML you generate
 
