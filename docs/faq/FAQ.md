@@ -28,14 +28,14 @@ ssh -o StrictHostKeyChecking=accept-new core@172.16.10.100
 
 ### After Mac reboot
 
+Load the SSH key into the agent, then follow the ordered startup (infra → bastion check → OCP → console tunnel):
+
 ```bash
 ssh-add --apple-use-keychain ~/.ssh/id_ed25519
 ssh bernard@192.168.1.144
-export KUBECONFIG=~/lab/4.22-ga/auth/kubeconfig
-oc get nodes
 ```
 
-Power cycle: [../deploy/lab-power-cycle.md](../deploy/lab-power-cycle.md)
+Full sequence (phases 0–6): [../deploy/lab-power-cycle.md](../deploy/lab-power-cycle.md) — *Recommended startup*.
 
 ### ProxyJump / Permission denied
 
